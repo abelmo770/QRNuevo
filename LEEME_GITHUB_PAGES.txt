@@ -1,0 +1,35 @@
+VERSIÓN CORREGIDA PARA GITHUB PAGES
+Números pseudoaleatorios — Realidad aumentada con seguimiento de imagen
+
+IMPORTANTE
+Esta versión NO compila la imagen en el navegador.
+Carga directamente un archivo precompilado llamado:
+
+targets.mind
+
+Debes colocar en la RAÍZ del repositorio exactamente:
+
+index.html
+targets.mind
+objetivo_pseudoaleatorios.jpg
+IMPRIMIR_OBJETIVO.jpg
+
+PASOS EN GITHUB
+1. Elimina o reemplaza el index.html anterior.
+2. Sube ESTE index.html.
+3. Sube tu archivo generado por MindAR y asegúrate de que se llame exactamente targets.mind.
+4. Los nombres distinguen mayúsculas/minúsculas: targets.mind != Targets.mind.
+5. En Settings > Pages, publica desde la rama y carpeta donde están estos archivos.
+6. Espera 1–3 minutos a que GitHub Pages actualice.
+7. Abre la URL en modo incógnito o borra caché del navegador.
+
+PRUEBA CRÍTICA
+Abre directamente en el navegador:
+https://TU-USUARIO.github.io/TU-REPOSITORIO/targets.mind
+
+Si aparece 404, el problema es la ubicación/nombre del archivo.
+Si descarga o muestra un archivo binario, la ruta es correcta.
+
+La pantalla antigua:
+“Preparando la experiencia / Analizando la imagen objetivo…”
+NO debe aparecer en esta versión. Si todavía aparece, GitHub Pages sigue sirviendo el index.html anterior.

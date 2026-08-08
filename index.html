@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#050b15">
+<title>RA · Números pseudoaleatorios</title>
+
+<script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+
+<style>
+:root{--cyan:#3ce7ff;--blue:#188cff;--vio:#8b5cf6;--bg:#050b15;--panel:#061728;--text:#eefaff;--muted:#abc1d3}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050b15;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--text)}
+a-scene{position:fixed!important;inset:0!important;width:100%!important;height:100%!important}
+#top{position:fixed;z-index:20;left:10px;right:10px;top:max(10px,env(safe-area-inset-top));display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.pill{padding:9px 12px;border-radius:999px;background:#04101de6;border:1px solid #286b95;backdrop-filter:blur(10px);font-size:13px;font-weight:800;box-shadow:0 8px 28px #0008}
+#status{color:#8fefff}
+#guide{position:fixed;z-index:15;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.frame{width:min(78vw,62vh);aspect-ratio:1;border:2px solid #58e9ff;border-radius:24px;box-shadow:0 0 0 9999px #0209135c,0 0 40px #20d9ff7a;position:relative}
+.msg{position:absolute;left:50%;bottom:-72px;transform:translateX(-50%);width:max-content;max-width:88vw;text-align:center;padding:10px 14px;border-radius:14px;background:#061728e8;border:1px solid #2a6c96;color:#def8ff;font-weight:750}
+#info{position:fixed;z-index:30;left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));display:none}
+.card{max-width:760px;margin:auto;padding:14px 15px;border-radius:18px;background:#04101deb;border:1px solid #2a668f;backdrop-filter:blur(14px);box-shadow:0 20px 55px #0009}
+.card h2{font-size:18px;margin:0 0 6px;color:#88efff}.card p{font-size:14px;line-height:1.45;color:#c9dae7;margin:0}
+.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.actions button{border:1px solid #2a658d;border-radius:10px;background:#092039;color:white;padding:8px 10px;font-weight:750}
+.actions .primary{border:0;background:linear-gradient(135deg,var(--blue),var(--vio))}
+#lab{position:fixed;inset:0;z-index:60;display:none;overflow:auto;background:linear-gradient(180deg,#071a2c,#030812);padding:18px 14px 50px}
+.wrap{max-width:820px;margin:auto}.formula{padding:13px;border:1px solid #2d668e;border-radius:13px;background:#091c30;color:#78ebff;text-align:center;font-size:18px}
+.controls{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:15px 0}.controls label{font-size:12px;color:#adc2d3}.controls input{width:100%;margin-top:5px;padding:10px;border-radius:10px;border:1px solid #285b80;background:#061320;color:white}
+.labbuttons{display:flex;gap:9px;flex-wrap:wrap}.labbuttons button{border:0;padding:11px 13px;border-radius:11px;background:linear-gradient(135deg,var(--blue),var(--vio));color:white;font-weight:800}
+.numbers{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin-top:15px}.num{padding:9px 4px;text-align:center;border-radius:9px;background:#071827;border:1px solid #225777;color:#76eaff;font-variant-numeric:tabular-nums}
+.bars{height:145px;display:flex;align-items:end;gap:4px;margin-top:13px;border-bottom:1px solid #2a668c}.bar{flex:1;background:linear-gradient(180deg,#8b5cf6,#38e5ff);border-radius:4px 4px 0 0}
+#fatal{position:fixed;z-index:100;inset:0;display:none;align-items:center;justify-content:center;padding:20px;background:#030811}.fatalbox{max-width:620px;padding:22px;border:1px solid #87404e;border-radius:20px;background:#1b0b11;color:#ffeef0}.fatalbox code{display:block;margin-top:12px;padding:10px;background:#080b10;border-radius:9px;color:#8fefff;overflow:auto}
+@media(max-width:720px){.controls{grid-template-columns:1fr 1fr}.numbers{grid-template-columns:repeat(4,1fr)}}
+</style>
+
+<script>
+AFRAME.registerComponent('tap-info',{
+ schema:{key:{type:'string'}},
+ init:function(){
+   this.el.classList.add('clickable');
+   this.el.addEventListener('click',()=>showInfo(this.data.key));
+ }
+});
+</script>
+</head>
+
+<body>
+<div id="top">
+  <div class="pill">Números pseudoaleatorios · RA</div>
+  <div class="pill" id="status">Iniciando cámara…</div>
+</div>
+
+<div id="guide">
+  <div class="frame"><div class="msg">Apunta la cámara hacia la imagen completa</div></div>
+</div>
+
+<div id="info">
+  <div class="card">
+    <h2 id="infoTitle">Imagen detectada</h2>
+    <p id="infoText">Toca un elemento aumentado para explorar el concepto.</p>
+    <div class="actions">
+      <button onclick="showInfo('semilla')">Semilla</button>
+      <button onclick="showInfo('algoritmo')">Algoritmo</button>
+      <button onclick="showInfo('secuencia')">Secuencia</button>
+      <button onclick="showInfo('aplicaciones')">Aplicaciones</button>
+      <button class="primary" onclick="openLab()">Laboratorio</button>
+    </div>
+  </div>
+</div>
+
+<div id="lab">
+ <div class="wrap">
+  <button onclick="closeLab()" style="float:right;border:1px solid #2a668f;border-radius:10px;background:#092039;color:white;padding:9px 12px">Cerrar</button>
+  <h1>Laboratorio pseudoaleatorio</h1>
+  <p style="color:#acc2d4">Experimenta con el generador congruencial lineal y observa el efecto de la semilla y sus parámetros.</p>
+  <div class="formula">Xₙ₊₁ = (aXₙ + c) mod m &nbsp; · &nbsp; Uₙ = Xₙ / m</div>
+  <div class="controls">
+   <label>Semilla X₀<input id="seed" type="number" value="17"></label>
+   <label>Multiplicador a<input id="aa" type="number" value="21"></label>
+   <label>Incremento c<input id="cc" type="number" value="13"></label>
+   <label>Módulo m<input id="mm" type="number" value="100"></label>
+  </div>
+  <div class="labbuttons"><button onclick="generate()">Generar secuencia</button><button onclick="newSeed()">Nueva semilla</button></div>
+  <div id="numbers" class="numbers"></div><div id="bars" class="bars"></div><p id="period" style="color:#9fb5c7"></p>
+ </div>
+</div>
+
+<div id="fatal"><div class="fatalbox">
+ <h2>No se pudo iniciar la RA</h2>
+ <p>La causa más frecuente en GitHub Pages es que <b>targets.mind no está en la misma carpeta que index.html</b>, o el nombre no coincide exactamente.</p>
+ <code>Debe existir: ./targets.mind</code>
+ <p>También verifica que estés abriendo la dirección HTTPS de GitHub Pages, no el archivo HTML directamente.</p>
+</div></div>
+
+<a-scene
+ id="arScene"
+ mindar-image="imageTargetSrc: ./targets.mind; autoStart: true; filterMinCF: 0.001; filterBeta: 1000; warmupTolerance: 5; missTolerance: 5; uiLoading: yes; uiScanning: no; uiError: yes;"
+ color-space="sRGB"
+ renderer="colorManagement: true; physicallyCorrectLights: true; antialias: true"
+ vr-mode-ui="enabled:false"
+ device-orientation-permission-ui="enabled:false">
+
+ <a-assets timeout="12000"></a-assets>
+
+ <a-camera position="0 0 0" look-controls="enabled:false"
+   cursor="fuse:false; rayOrigin:mouse"
+   raycaster="far:1000; objects:.clickable"></a-camera>
+
+ <a-entity id="target" mindar-image-target="targetIndex: 0">
+
+   <!-- Núcleo / Semilla -->
+   <a-cylinder position="0 -0.06 0.035" radius=".13" height=".018" rotation="90 0 0"
+     material="color:#071a2f; emissive:#147fd2; emissiveIntensity:.7; opacity:.88"
+     tap-info="key:semilla"></a-cylinder>
+   <a-torus position="0 -0.06 0.055" radius=".22" radius-tubular=".008"
+     material="color:#47eaff; emissive:#168cff; emissiveIntensity:1.4"
+     animation="property:rotation; to:0 0 360; dur:8500; loop:true; easing:linear"
+     tap-info="key:algoritmo"></a-torus>
+   <a-text value="SEMILLA" position="0 -.015 .075" align="center" color="#ffffff" width="1.15"></a-text>
+   <a-text value="123456789" position="0 -.075 .075" align="center" color="#54eaff" width="1.05"></a-text>
+
+   <!-- Secuencia animada -->
+   <a-entity tap-info="key:secuencia">
+    <a-sphere position="-.07 .12 .13" radius=".022" color="#38e5ff"
+      animation="property:position; from:-.07 .10 .13; to:-.07 .18 .13; dir:alternate; dur:950; loop:true"></a-sphere>
+    <a-text value="0.2147" position="-.18 .15 .12" color="#e5fcff" width=".72"></a-text>
+
+    <a-sphere position=".07 .24 .15" radius=".021" color="#8b5cf6"
+      animation="property:position; from:.07 .22 .15; to:.07 .30 .15; dir:alternate; dur:1150; loop:true"></a-sphere>
+    <a-text value="0.8753" position="-.04 .25 .14" color="#e5fcff" width=".7"></a-text>
+
+    <a-sphere position="-.07 .34 .17" radius=".019" color="#38e5ff"
+      animation="property:position; from:-.07 .32 .17; to:-.07 .40 .17; dir:alternate; dur:1300; loop:true"></a-sphere>
+    <a-text value="0.5243" position="-.18 .35 .16" color="#e5fcff" width=".66"></a-text>
+   </a-entity>
+
+   <!-- Aplicaciones -->
+   <a-entity position="-.37 .33 .09" tap-info="key:aplicaciones">
+    <a-circle radius=".072" color="#071b30" material="emissive:#145f9f; emissiveIntensity:.6"></a-circle>
+    <a-box width=".045" height=".07" depth=".02" color="#42e7ff"
+      animation="property:scale; from:1 .5 1; to:1 1.2 1; dir:alternate; dur:900; loop:true"></a-box>
+    <a-text value="SIMULACION" position="0 -.095 .012" align="center" color="#5ceaff" width=".62"></a-text>
+   </a-entity>
+
+   <a-entity position="-.12 .43 .09" tap-info="key:aplicaciones">
+    <a-circle radius=".072" color="#071b30" material="emissive:#145f9f; emissiveIntensity:.6"></a-circle>
+    <a-octahedron radius=".034" color="#8b5cf6"
+     animation="property:rotation; to:0 360 360; dur:3200; loop:true; easing:linear"></a-octahedron>
+    <a-text value="DATOS" position="0 -.095 .012" align="center" color="#5ceaff" width=".54"></a-text>
+   </a-entity>
+
+   <a-entity position=".15 .43 .09" tap-info="key:aplicaciones">
+    <a-circle radius=".072" color="#071b30" material="emissive:#145f9f; emissiveIntensity:.6"></a-circle>
+    <a-torus radius=".033" radius-tubular=".009" color="#39e5ff"
+     animation="property:rotation; to:360 360 0; dur:2600; loop:true; easing:linear"></a-torus>
+    <a-text value="VIDEOJUEGOS" position="0 -.095 .012" align="center" color="#5ceaff" width=".62"></a-text>
+   </a-entity>
+
+   <a-entity position=".38 .32 .09" tap-info="key:aplicaciones">
+    <a-circle radius=".072" color="#071b30" material="emissive:#145f9f; emissiveIntensity:.6"></a-circle>
+    <a-box width=".052" height=".052" depth=".025" color="#8b5cf6"
+     animation="property:scale; from:1 1 1; to:1.2 1.2 1.2; dir:alternate; dur:1000; loop:true"></a-box>
+    <a-text value="SEGURIDAD" position="0 -.095 .012" align="center" color="#5ceaff" width=".6"></a-text>
+   </a-entity>
+
+   <a-text value="SEMILLA  >  ALGORITMO  >  SECUENCIA  >  APLICACIONES"
+    position="0 -.43 .09" align="center" color="#62eaff" width="1.55"
+    animation="property:material.opacity; from:.4; to:1; dir:alternate; dur:1200; loop:true"></a-text>
+ </a-entity>
+</a-scene>
+
+<script>
+const INFO={
+ semilla:{t:"1 · Semilla",x:"Es el valor inicial. Usar la misma semilla y los mismos parámetros reproduce la misma secuencia, algo esencial para repetir y comparar experimentos."},
+ algoritmo:{t:"2 · Algoritmo",x:"La secuencia procede de una regla matemática determinista. Un ejemplo es Xₙ₊₁ = (aXₙ + c) mod m. La apariencia es aleatoria, pero su origen no lo es."},
+ secuencia:{t:"3 · Secuencia pseudoaleatoria",x:"Los valores deben comportarse adecuadamente para la simulación. Se analizan propiedades como uniformidad, independencia y periodo."},
+ aplicaciones:{t:"4 · Aplicaciones",x:"Se utilizan en simulación, Monte Carlo, líneas de espera, inventarios, ciencia de datos, videojuegos, pruebas de software y otros sistemas que necesitan variabilidad controlada."}
+};
+function showInfo(k){const d=INFO[k];infoTitle.textContent=d.t;infoText.textContent=d.x}
+function openLab(){lab.style.display='block'} function closeLab(){lab.style.display='none'}
+function generate(){
+ let x=Number(seed.value),A=Number(aa.value),C=Number(cc.value),M=Math.max(2,Number(mm.value));
+ let arr=[],seen=new Map(),cycle=-1;
+ for(let i=0;i<24;i++){x=(A*x+C)%M;if(seen.has(x)&&cycle<0)cycle=i-seen.get(x);else seen.set(x,i);arr.push(x/M)}
+ numbers.innerHTML=arr.map(v=>`<div class="num">${v.toFixed(4)}</div>`).join('');
+ bars.innerHTML=arr.map(v=>`<div class="bar" style="height:${Math.max(3,v*100)}%"></div>`).join('');
+ period.textContent=cycle>0?`Repetición detectada; periodo observado aproximado: ${cycle}.`:'No se detectó repetición dentro de los primeros 24 valores.';
+}
+function newSeed(){seed.value=Math.floor(Math.random()*999)+1;generate()} generate();
+
+const target=document.getElementById('target');
+target.addEventListener('targetFound',()=>{
+ guide.style.display='none'; info.style.display='block'; status.textContent='Imagen detectada'; showInfo('semilla');
+});
+target.addEventListener('targetLost',()=>{
+ guide.style.display='flex'; status.textContent='Busca la imagen';
+});
+
+const scene=document.getElementById('arScene');
+scene.addEventListener('arReady',()=>{status.textContent='Busca la imagen';});
+scene.addEventListener('arError',(ev)=>{
+ console.error('MindAR error:',ev);
+ status.textContent='Error de RA';
+ fatal.style.display='flex';
+});
+
+// Verificación explícita de targets.mind
+fetch('./targets.mind',{cache:'no-store'}).then(r=>{
+ if(!r.ok) throw new Error('HTTP '+r.status);
+ return r.arrayBuffer();
+}).then(b=>{
+ console.log('targets.mind cargado:',b.byteLength,'bytes');
+}).catch(e=>{
+ console.error(e);
+ fatal.style.display='flex';
+});
+</script>
+</body>
+</html>
